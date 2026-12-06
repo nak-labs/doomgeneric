@@ -5,9 +5,7 @@ use std::process::{self, Child, Command};
 use std::thread;
 
 const DEFAULT_DOOM_DIR: &str = "../..";
-const DEFAULT_ZIG: &str = "../../zig/zig.exe";
-const DOOMGENERIC_COMMIT: &str = "e257a09";
-const DOOMGENERIC_URL: &str = "https://github.com/ozkl/doomgeneric";
+const DEFAULT_ZIG: &str = "zig";
 const WAD_BYTES: u64 = 4_196_020;
 const WAD_SHA1: &str = "5b2e249b9c5133ec987b3ea77596381dc0d6bc1d";
 const ZIG_URL: &str = "https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip";
@@ -122,12 +120,12 @@ fn main() {
     for source in GUEST_SOURCES {
         println!("cargo:rerun-if-changed={source}");
     }
-    let doom_dir = read_path_variable("DOOM_DIR", DEFAULT_DOOM_DIR);
-    let zig = read_path_variable("ZIG", DEFAULT_ZIG);
-    let clone_dir = doom_dir.join("doomgeneric");
-    let source_dir = clone_dir.join("doomgeneric");
+    let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
+    let doom_dir = read_path_variable(&manifest_dir, "DOOM_DIR", DEFAULT_DOOM_DIR);
+    let zig = read_path_variable(&manifest_dir, "ZIG", DEFAULT_ZIG);
+    let source_dir = manifest_dir.join("..").join("doomgeneric");
     let wad = doom_dir.join("wad").join("doom1.wad");
-    check_inputs(&clone_dir, &source_dir, &wad, &zig);
+    check_inputs(&wad, &zig);
     println!("cargo:rerun-if-changed={}", source_dir.display());
     println!("cargo:rerun-if-changed={}", wad.display());
     println!("cargo:rustc-env=DOOM_WAD={}", wad.display());
@@ -135,7 +133,6 @@ fn main() {
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
     let object_dir = out_dir.join("obj");
     fs::create_dir_all(&object_dir).expect("create the object folder in OUT_DIR");
-    let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
     let include_dir = manifest_dir.join("include");
     let mut sources: Vec<PathBuf> = DOOM_SOURCES
         .iter()
@@ -152,26 +149,34 @@ fn main() {
     println!("cargo:rustc-link-lib=static={LIBRARY_NAME}");
 }
 
-fn read_path_variable(name: &str, default: &str) -> PathBuf {
-    let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"));
-    manifest_dir.join(env::var_os(name).map_or_else(|| PathBuf::from(default), PathBuf::from))
+fn read_path_variable(manifest_dir: &Path, name: &str, default: &str) -> PathBuf {
+    let value = env::var_os(name).map_or_else(|| PathBuf::from(default), PathBuf::from);
+    if is_bare_name(&value) {
+        return value;
+    }
+    manifest_dir.join(value)
 }
 
-fn check_inputs(clone_dir: &Path, source_dir: &Path, wad: &Path, zig: &Path) {
-    let mut missing = Vec::new();
-    if !source_dir.join("doomgeneric.c").is_file() {
-        missing.push(format!(
-            "doomgeneric at commit {DOOMGENERIC_COMMIT} in {clone}\n    git clone {DOOMGENERIC_URL} {clone}\n    git -C {clone} checkout {DOOMGENERIC_COMMIT}",
-            clone = clone_dir.display()
-        ));
+fn is_bare_name(path: &Path) -> bool {
+    path.components().count() == 1 && path.file_name().is_some()
+}
+
+fn is_zig_found(zig: &Path) -> bool {
+    if is_bare_name(zig) {
+        return Command::new(zig).arg("version").output().is_ok_and(|output| output.status.success());
     }
+    zig.is_file()
+}
+
+fn check_inputs(wad: &Path, zig: &Path) {
+    let mut missing = Vec::new();
     if !wad.is_file() {
         missing.push(format!(
             "the shareware doom1.wad 1.9 at {wad}, {WAD_BYTES} bytes, sha1 {WAD_SHA1}",
             wad = wad.display()
         ));
     }
-    if !zig.is_file() {
+    if !is_zig_found(zig) {
         missing.push(format!(
             "Zig 0.17.1 at {zig}\n    {ZIG_URL}\n    sha256 {ZIG_SHA256}",
             zig = zig.display()

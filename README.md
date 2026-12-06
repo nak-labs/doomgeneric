@@ -15,7 +15,7 @@ The original doomgeneric README is in [README.doomgeneric.md](README.doomgeneric
 Requirements:
 
 - Rust with the `riscv32im-unknown-none-elf` target (`rustup target add riscv32im-unknown-none-elf`)
-- Zig 0.17.1
+- Zig 0.17.1 on your `PATH`
 - Shareware `doom1.wad` 1.9 (4,196,020 bytes, SHA-1 `5b2e249b9c5133ec987b3ea77596381dc0d6bc1d`)
 - The [nak](https://github.com/nak-labs/nak) repository, for `nak-sdk` and `nak-pack`
 
@@ -23,10 +23,9 @@ Place them side by side in one directory:
 
 ```
 work/
-  doomgeneric/     this repository (branch nak)
+  doomgeneric/     this repository (branch nak), in a directory of any name
   nak/             the nak repository
   wad/doom1.wad
-  zig/zig.exe
 ```
 
 Build the app, then pack and sign it:
@@ -38,7 +37,7 @@ cd ../../nak
 cargo run --release -p nak-pack -- pack ../doomgeneric/nak-guest/target/riscv32im-unknown-none-elf/release/doom --key <your key> --out doom.nak
 ```
 
-To use different paths, set `DOOM_DIR` to the directory containing `doomgeneric/` and `wad/`, and `ZIG` to the path of the Zig binary (required on Linux).
+To keep the WAD elsewhere, set `DOOM_DIR` to the directory containing `wad/`. To use a Zig binary outside your `PATH`, set `ZIG` to its path.
 
 ## License
 
