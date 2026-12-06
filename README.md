@@ -1,29 +1,29 @@
 # doomgeneric for nak
 
-This is a fork of [doomgeneric](https://github.com/ozkl/doomgeneric) with the source of `doom.nak`, the DOOM app that runs in nak. The branch `nak` starts at doomgeneric commit `e257a09` and adds one folder, `nak-guest`, which builds DOOM as a nak app. The C code of doomgeneric is unchanged.
+This is a fork of [doomgeneric](https://github.com/ozkl/doomgeneric) containing the source of `doom.nak`, the DOOM app for [nak](https://github.com/nak-labs/nak). The `nak` branch starts at doomgeneric commit `e257a09` and adds a single folder, `nak-guest`, to build DOOM as a nak app. The upstream doomgeneric C code is unchanged.
 
-The original README of doomgeneric is [README.doomgeneric.md](README.doomgeneric.md).
+The original doomgeneric README is in [README.doomgeneric.md](README.doomgeneric.md).
 
-## What `nak-guest` holds
+## Inside `nak-guest`
 
-- `build.rs` compiles 80 C files of doomgeneric, `src/guard.c` and `src/hud.c` with `zig cc` into a static library.
-- The Rust crate links that library with the small C library in `src/libc.rs` and the headers in `include/`.
-- The game data is built into the app, so `doom.nak` is one file.
+- `build.rs` compiles 80 doomgeneric C files along with `src/guard.c` and `src/hud.c` into a static library using `zig cc`.
+- The Rust crate links that library against the minimal C library in `src/libc.rs` and the headers in `include/`.
+- The game data is embedded in the binary, so `doom.nak` is a single file.
 
 ## Build
 
-You need these:
+Requirements:
 
 - Rust with the `riscv32im-unknown-none-elf` target (`rustup target add riscv32im-unknown-none-elf`)
 - Zig 0.17.1
-- the shareware `doom1.wad` 1.9 (4,196,020 bytes, SHA-1 `5b2e249b9c5133ec987b3ea77596381dc0d6bc1d`)
-- the nak repository, for `nak-sdk` and `nak-pack`
+- Shareware `doom1.wad` 1.9 (4,196,020 bytes, SHA-1 `5b2e249b9c5133ec987b3ea77596381dc0d6bc1d`)
+- The [nak](https://github.com/nak-labs/nak) repository, for `nak-sdk` and `nak-pack`
 
-Put them side by side in one folder:
+Place them side by side in one directory:
 
 ```
 work/
-  doomgeneric/     this repository, on the branch nak
+  doomgeneric/     this repository (branch nak)
   nak/             the nak repository
   wad/doom1.wad
   zig/zig.exe
@@ -38,8 +38,8 @@ cd ../../nak
 cargo run --release -p nak-pack -- pack ../doomgeneric/nak-guest/target/riscv32im-unknown-none-elf/release/doom --key <your key> --out doom.nak
 ```
 
-To use other places, set `DOOM_DIR` to the folder that holds `doomgeneric/` and `wad/`, and `ZIG` to the Zig binary. On Linux, set `ZIG` to the path of `zig`.
+To use different paths, set `DOOM_DIR` to the directory containing `doomgeneric/` and `wad/`, and `ZIG` to the path of the Zig binary (required on Linux).
 
 ## License
 
-doomgeneric and `nak-guest` are under the GNU General Public License version 2, in [LICENSE](LICENSE). `doom1.wad` is the shareware data of id Software and is not in this repository.
+doomgeneric and `nak-guest` are licensed under the GNU General Public License v2.0 (see [LICENSE](LICENSE)). `doom1.wad` is id Software's shareware game data and is not included in this repository.
